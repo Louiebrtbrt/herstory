@@ -87,7 +87,7 @@ h1,h2.title,header p,#game>p,.msg{text-shadow:0 0 8px #fff,0 0 8px #fff}
 <body>
 
 <nav id="tabs">
-<button data-tab="pics" aria-selected="true">Her gallery</button>
+<button data-tab="pics" aria-selected="true"> gallery</button>
   <button data-tab="game">Game</button>
  
 </nav>
@@ -102,7 +102,7 @@ h1,h2.title,header p,#game>p,.msg{text-shadow:0 0 8px #fff,0 0 8px #fff}
 <section id="pics"><main id="gallery"></main></section>
 
 <section id="game" hidden>
-  <h2 class="title">Match her pictures</h2>
+  <h2 class="title">Match  pictures</h2>
   <p>Find all the pairs to unlock a secret message.</p>
   <div class="cards" id="board"></div>
   <p class="msg" id="result"></p>
@@ -121,24 +121,24 @@ h1,h2.title,header p,#game>p,.msg{text-shadow:0 0 8px #fff,0 0 8px #fff}
 </dialog>
 
 <script>
-// EDIT HERE: her story
+// EDIT E:  story
 const story = [
-  ["Little her", "Write about where she grew up and what she was like."],
-  ["Her dreams", "What she wants to be and what she works hard for."],
+  ["Little ", "Write about we she grew up and what she was like."],
+  [" dreams", "What she wants to be and what she works hard for."],
   ["Things she loves", "Favorite food, songs, color, hobbies."],
-  ["Her today", "What makes her amazing right now."]
+  [" today", "What makes  amazing right now."]
 ];
-// EDIT HERE: letters
+// EDIT E: letters
 const letters = {
   "Sad": "It is okay to rest. You are doing better than you think.",
   "Tired": "You worked so hard today. Take a break.",
   "Happy": "I love seeing you like this. Keep smiling.",
   "Missing me": "I am just one message away."
 };
-// EDIT HERE: message after winning the game
-const secret = "You found them all. Here is my secret: you are my favorite.";
+// EDIT E: message after winning the game
+const secret = "You found them all. e is my secret: you are my favorite.";
 
-// EDIT HERE: put your pictures in a "photos" folder, then change names and captions
+// EDIT E: put your pictures in a "photos" folder, then change names and captions
 const photos = [
   {src:"photos/1.jpg", caption:"The day we met"},
   {src:"photos/2.jpg", caption:"That smile"},
@@ -241,24 +241,32 @@ setInterval(() => {
 }, 700);
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 (() => {
+  const sb = supabase.createClient(
+    "https://bdkfqrbndpmjsonirteo.supabase.co",
+    "sb_publishable_r3Jhq0xRjBBSG44PueYnNQ_pDPu91eG"
+  );
+  const $ = id => document.getElementById(id);
   const cards = [...document.querySelectorAll("#gallery .photo")];
-  let db, editing = false, current = 0;
+  const urls = {};
+  let editing = false, current = 0;
 
-  const btn = document.createElement("button");
-  btn.className = "btn";
-  btn.textContent = "Edit gallery";
-  btn.style.marginTop = "20px";
-  document.getElementById("pics").prepend(btn);
-  btn.onclick = () => {
-    editing = !editing;
-    btn.textContent = editing ? "Done (tap a photo to edit)" : "Edit gallery";
+  const makeBtn = label => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = label;
+    b.style.margin = "20px 4px 0";
+    return b;
   };
+  const editBtn = makeBtn("Edit gallery");
+  const addBtn = makeBtn("Add photo");
+  $("pics").prepend(editBtn, addBtn);
 
   const box = document.createElement("dialog");
   box.innerHTML = `
-    <p>Edit photo</p>
+    <p>Photo</p>
     <input type="file" accept="image/*" style="max-width:100%;margin:10px 0">
     <input type="text" placeholder="Caption" style="display:block;width:100%;padding:8px;margin-bottom:10px">
     <button class="btn">Save</button> <button class="btn">Cancel</button>`;
@@ -266,86 +274,94 @@ setInterval(() => {
   const [file, text] = box.querySelectorAll("input");
   const [save, cancel] = box.querySelectorAll("button");
 
-  function apply(i, data) {
-    photos[i].caption = data.caption;
-    cards[i].querySelector("span").textContent = data.caption;
-    if (!data.pic) return;
-    photos[i].src = URL.createObjectURL(data.pic);
-    const frame = cards[i].querySelector(".frame");
-    const old = frame.querySelector("img");
-    if (old) old.onerror = null;
-    const img = document.createElement("img");
-    img.src = photos[i].src;
-    img.alt = data.caption;
-    frame.replaceChildren(img);
+  async function loggedIn() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) return true;
+    const email = prompt("Email:");
+    if (!email) return false;
+    const password = prompt("Password:");
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) alert(error.message);
+    return !error;
   }
 
-  cards.forEach((card, i) => card.onclick = () => {
-    if (editing) {
-      current = i;
-      file.value = "";
-      text.value = photos[i].caption;
-      box.showModal();
-    } else if (card.querySelector("img")) {
-      document.getElementById("big").src = photos[i].src;
-      document.getElementById("cap").textContent = photos[i].caption;
-      document.getElementById("viewer").showModal();
-    }
-  });
-  const addBtn = document.createElement("button");
-  addBtn.className = "btn";
-  addBtn.textContent = "Add photo";
-  addBtn.style.margin = "20px 0 0 8px";
-  btn.after(addBtn);
-  addBtn.onclick = () => {
-    current = cards.length;
+  function openBox(i) {
+    current = i;
     file.value = "";
-    text.value = "";
+    text.value = photos[i]?.caption || "";
     box.showModal();
-  };
+  }
 
-  const baseApply = apply;
-  apply = (i, data) => {
-    while (cards.length <= i) {
-      const n = cards.length;
+  function wire(card, i) {
+    card.onclick = () => {
+      if (editing) return openBox(i);
+      if (!card.querySelector("img")) return;
+      $("big").src = photos[i].src;
+      $("cap").textContent = photos[i].caption;
+      $("viewer").showModal();
+    };
+  }
+  cards.forEach(wire);
+
+  function apply({ id, caption, url }) {
+    while (cards.length <= id) {
       const card = document.createElement("button");
       card.className = "photo";
       card.innerHTML = '<div class="frame">No photo</div><span></span>';
-      card.onclick = () => {
-        if (editing) {
-          current = n;
-          file.value = "";
-          text.value = photos[n].caption;
-          box.showModal();
-        } else if (card.querySelector("img")) {
-          document.getElementById("big").src = photos[n].src;
-          document.getElementById("cap").textContent = photos[n].caption;
-          document.getElementById("viewer").showModal();
-        }
-      };
+      wire(card, cards.length);
       photos.push({ src: "", caption: "" });
       cards.push(card);
-      document.getElementById("gallery").appendChild(card);
+      $("gallery").appendChild(card);
     }
-    baseApply(i, data);
-  };
-  const store = mode => db.transaction("cards", mode).objectStore("cards");
-  const req = indexedDB.open("herGallery", 1);
-  req.onupgradeneeded = () => req.result.createObjectStore("cards", { keyPath: "id" });
-  req.onsuccess = () => {
-    db = req.result;
-    store("readonly").getAll().onsuccess = e =>
-      e.target.result.forEach(d => apply(d.id, d));
-  };
+    photos[id].caption = caption;
+    cards[id].querySelector("span").textContent = caption;
+    if (!url) return;
+    urls[id] = photos[id].src = url;
+    const frame = cards[id].querySelector(".frame");
+    const old = frame.querySelector("img");
+    if (old) old.onerror = null;
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = caption;
+    frame.replaceChildren(img);
+  }
 
+  sb.from("cards").select().order("id").then(({ data }) => {
+    data?.forEach(apply);
+    $("again").click();
+  });
+
+  editBtn.onclick = async () => {
+    if (!editing && !(await loggedIn())) return;
+    editing = !editing;
+    editBtn.textContent = editing ? "Done (tap a photo to edit)" : "Edit gallery";
+  };
+  addBtn.onclick = async () => {
+    if (await loggedIn()) openBox(cards.length);
+  };
   cancel.onclick = () => box.close();
-  save.onclick = () => {
-    if (!db) return;
-    const i = current;
-    store("readonly").get(i).onsuccess = e => {
-      const data = { id: i, caption: text.value, pic: file.files[0] || e.target.result?.pic };
-      store("readwrite").put(data).onsuccess = () => { apply(i, data); box.close(); };
-    };
+
+  save.onclick = async () => {
+    const i = current, pic = file.files[0];
+    if (i >= cards.length && !pic) return alert("Pumili muna ng picture.");
+    save.disabled = true;
+    try {
+      let url = urls[i] || null;
+      if (pic) {
+        const name = Date.now() + "." + pic.name.split(".").pop();
+        const up = await sb.storage.from("photos").upload(name, pic);
+        if (up.error) throw up.error;
+        url = sb.storage.from("photos").getPublicUrl(name).data.publicUrl;
+      }
+      const row = { id: i, caption: text.value, url };
+      const { error } = await sb.from("cards").upsert(row);
+      if (error) throw error;
+      apply(row);
+      box.close();
+    } catch (e) {
+      alert(e.message);
+    }
+    save.disabled = false;
   };
 })();
 </script>
