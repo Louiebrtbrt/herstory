@@ -89,7 +89,7 @@ h1,h2.title,header p,#game>p,.msg{text-shadow:0 0 8px #fff,0 0 8px #fff}
 <nav id="tabs">
 <button data-tab="pics" aria-selected="true">Her gallery</button>
   <button data-tab="game">Game</button>
-  <button data-tab="letters">Open when</button>
+ 
 </nav>
 
 <header>
@@ -240,50 +240,7 @@ setInterval(() => {
   document.body.appendChild(h);
 }, 700);
 </script>
-<script>
-(() => {
-  // EDIT HERE
-  const reasons = ["Your smile", "How kind you are", "Your laugh", "How you never give up"];
 
-  const sec = document.createElement("section");
-  sec.id = "surprise";
-  sec.hidden = true;
-  sec.innerHTML = `
-    <h2 class="title">Reasons jar</h2>
-    <button id="jar" style="font-size:6rem;background:none;border:0;cursor:pointer">🫙</button>
-    <p class="msg" id="reason" style="margin-bottom:16px">Tap the jar</p>
-    <h2 class="title">Do you know you are special?</h2>
-    <div class="row" style="min-height:160px">
-      <button class="btn" id="yes">Yes</button>
-      <button class="btn" id="no">No</button>
-    </div>
-    <p class="msg" id="answer"></p>`;
-  document.getElementById("viewer").before(sec);
-
-  const tab = document.createElement("button");
-  tab.dataset.tab = "surprise";
-  tab.textContent = "Surprise";
-  document.getElementById("tabs").appendChild(tab);
-
-  const tabs = document.querySelectorAll("#tabs button");
-  tabs.forEach(tab => tab.onclick = () => tabs.forEach(t => {
-    t.setAttribute("aria-selected", t === tab);
-    document.getElementById(t.dataset.tab).hidden = t !== tab;
-  }));
-
-  let n = 0;
-  document.getElementById("jar").onclick = () =>
-    document.getElementById("reason").textContent = reasons[n++ % reasons.length];
-
-  const no = document.getElementById("no");
-  const run = () => no.style.transform =
-    `translate(${Math.random() * 160 - 80}px, ${Math.random() * 100}px)`;
-  no.onpointerenter = no.onclick = run;
-
-  document.getElementById("yes").onclick = () =>
-    document.getElementById("answer").textContent = "Good. Never forget it. 💗";
-})();
-</script>
 <script>
 (() => {
   const cards = [...document.querySelectorAll("#gallery .photo")];
