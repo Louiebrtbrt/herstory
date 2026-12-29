@@ -93,7 +93,7 @@ h1,h2.title,header p,#game>p,.msg{text-shadow:0 0 8px #fff,0 0 8px #fff}
 </nav>
 
 <header>
-  <h1>Her story</h1>
+  <h1>Nin ninnnn</h1>
   <p>A little place that is all about you.</p>
 </header>
 
@@ -389,6 +389,101 @@ setInterval(() => {
       const data = { id: i, caption: text.value, pic: file.files[0] || e.target.result?.pic };
       store("readwrite").put(data).onsuccess = () => { apply(i, data); box.close(); };
     };
+  };
+})();
+</script>
+  <style>
+.booth{max-width:420px;margin:16px auto 80px;padding:18px;background:var(--paper);border:3px solid var(--rose);border-radius:28px;box-shadow:0 12px 30px rgba(184,50,95,.3)}
+.booth video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px;background:var(--blush);transform:scaleX(-1)}
+.booth canvas,.booth #strip{display:block;max-width:240px;width:100%;margin:12px auto}
+#count{font:700 3rem Caveat,cursive;color:var(--berry);min-height:3.5rem}
+</style>
+<script>
+(() => {
+  const sec = document.createElement("section");
+  sec.id = "booth";
+  sec.hidden = true;
+  sec.innerHTML = `
+    <h2 class="title">🎀 Photobooth 🎀</h2>
+    <div class="booth">
+      <video autoplay muted playsinline></video>
+      <div id="count"></div>
+      <button class="btn" id="snap">Start</button>
+      <div id="strip"></div>
+    </div>`;
+  document.getElementById("viewer").before(sec);
+
+  const tab = document.createElement("button");
+  tab.dataset.tab = "booth";
+  tab.textContent = "Photobooth";
+  document.getElementById("tabs").appendChild(tab);
+
+  const tabs = document.querySelectorAll("#tabs button");
+  const video = sec.querySelector("video");
+  const count = sec.querySelector("#count");
+  const snap = sec.querySelector("#snap");
+  const strip = sec.querySelector("#strip");
+  let stream;
+
+  const stop = () => {
+    stream?.getTracks().forEach(t => t.stop());
+    stream = null;
+    snap.textContent = "Start";
+  };
+
+  tabs.forEach(tab => tab.onclick = () => {
+    tabs.forEach(t => {
+      t.setAttribute("aria-selected", t === tab);
+      document.getElementById(t.dataset.tab).hidden = t !== tab;
+    });
+    if (tab.dataset.tab !== "booth") stop();
+  });
+
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  snap.onclick = async () => {
+    if (!stream) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        snap.textContent = "Take 3 photos";
+        count.textContent = "";
+      } catch {
+        count.textContent = "Allow camera 💗";
+      }
+      return;
+    }
+    snap.disabled = true;
+    const c = document.createElement("canvas");
+    c.width = 440; c.height = 1080;
+    const x = c.getContext("2d");
+    x.fillStyle = "#ff8fb1"; x.fillRect(0, 0, 440, 1080);
+
+    for (let i = 0; i < 3; i++) {
+      for (let n = 3; n > 0; n--) { count.textContent = n; await wait(1000); }
+      if (!stream) break;
+      const w = video.videoWidth, h = video.videoHeight;
+      const sw = Math.min(w, h * 4 / 3), sh = sw * 3 / 4;
+      x.save();
+      x.translate(420, 20 + i * 320);
+      x.scale(-1, 1);
+      x.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, 400, 300);
+      x.restore();
+    }
+    count.textContent = "";
+    snap.disabled = false;
+    if (!stream) return;
+
+    x.fillStyle = "#fff"; x.textAlign = "center";
+    x.font = "700 56px Caveat, cursive";
+    x.fillText("♥ her story ♥", 220, 1030);
+
+    const save = document.createElement("a");
+    save.className = "btn";
+    save.textContent = "Download";
+    save.href = c.toDataURL("image/png");
+    save.download = "photobooth.png";
+    strip.replaceChildren(c, save);
   };
 })();
 </script>
