@@ -506,7 +506,7 @@ body:has(#booth:not([hidden])) header{display:none}
 
   function show() {
     [...gallery.children].forEach((card, i) => {
-      const inside = albumOf[i] === select.value;
+      const inside = (albumOf[i] || "").split("|").includes(select.value);
       card.style.display = !select.value || picking || inside ? "" : "none";
       card.style.outline = picking && inside ? "5px solid #b8325f" : "";
     });
@@ -534,7 +534,7 @@ body:has(#booth:not([hidden])) header{display:none}
     if (!picking || !card) return;
     e.stopPropagation();
     const id = [...gallery.children].indexOf(card);
-    const album = albumOf[id] === select.value ? null : select.value;
+    const list = (albumOf[id] || "").split("|").filter(Boolean); const album = (list.includes(select.value)   ? list.filter(a => a !== select.value)   : [...list, select.value]).join("|");
     const caption = card.querySelector("span").textContent;
     const { error } = await sb.from("cards").upsert({ id, caption, album });
     if (error) return alert(error.message);
@@ -552,7 +552,7 @@ body:has(#booth:not([hidden])) header{display:none}
 
   new MutationObserver(show).observe(gallery, { childList: true });
   sb.from("cards").select("id,album").then(({ data }) => {
-    data?.forEach(r => { albumOf[r.id] = r.album; addOption(r.album); });
+    data?.forEach(r => { albumOf[r.id] = r.album; r.album?.split("|").forEach(addOption); });
     show();
   });
 })();
