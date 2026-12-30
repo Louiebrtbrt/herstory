@@ -477,5 +477,85 @@ body:has(#booth:not([hidden])) header{display:none}
   #booth canvas{width:auto;height:auto;max-width:28vw;max-height:calc(100vh - 210px)}
 }
 </style>
+  <script>
+(() => {
+  const sb = supabase.createClient(
+    "https://bdkfqrbndpmjsonirteo.supabase.co",
+    "sb_publishable_r3Jhq0xRjBBSG44PueYnNQ_pDPu91eG"
+  );
+  const gallery = document.getElementById("gallery");
+  const albumOf = {};
+  let size = 220, picking = false;
+
+  const bar = document.createElement("div");
+  bar.className = "row";
+  bar.innerHTML = `
+    <select class="btn"><option value="">All photos</option></select>
+    <button class="btn">New album</button>
+    <button class="btn" hidden>Choose photos</button>
+    <button class="btn">➖</button>
+    <button class="btn">➕</button>`;
+  gallery.before(bar);
+  const select = bar.querySelector("select");
+  const [make, pick, out, zoomIn] = bar.querySelectorAll("button");
+
+  function addOption(name) {
+    if (name && ![...select.options].some(o => o.value === name))
+      select.add(new Option(name, name));
+  }
+
+  function show() {
+    [...gallery.children].forEach((card, i) => {
+      const inside = albumOf[i] === select.value;
+      card.style.display = !select.value || picking || inside ? "" : "none";
+      card.style.outline = picking && inside ? "5px solid #b8325f" : "";
+    });
+  }
+
+  function setPicking(on) {
+    picking = on;
+    pick.textContent = on ? "Done" : "Choose photos";
+    pick.hidden = !select.value;
+    show();
+  }
+
+  select.onchange = () => setPicking(false);
+  pick.onclick = () => setPicking(!picking);
+  make.onclick = () => {
+    const name = prompt("Album name:")?.trim();
+    if (!name) return;
+    addOption(name);
+    select.value = name;
+    setPicking(true);
+  };
+
+  gallery.addEventListener("click", async e => {
+    const card = e.target.closest(".photo");
+    if (!picking || !card) return;
+    e.stopPropagation();
+    const id = [...gallery.children].indexOf(card);
+    const album = albumOf[id] === select.value ? null : select.value;
+    const caption = card.querySelector("span").textContent;
+    const { error } = await sb.from("cards").upsert({ id, caption, album });
+    if (error) return alert(error.message);
+    albumOf[id] = album;
+    show();
+  }, true);
+
+  const zoom = step => {
+    size = Math.min(500, Math.max(100, size + step));
+    gallery.style.gridTemplateColumns =
+      `repeat(auto-fill,minmax(min(${size}px,100%),1fr))`;
+  };
+  out.onclick = () => zoom(-60);
+  zoomIn.onclick = () => zoom(60);
+
+  new MutationObserver(show).observe(gallery, { childList: true });
+  sb.from("cards").select("id,album").then(({ data }) => {
+    data?.forEach(r => { albumOf[r.id] = r.album; addOption(r.album); });
+    show();
+  });
+})();
+</script>
 </body>
 </html>
