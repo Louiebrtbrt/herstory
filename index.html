@@ -498,6 +498,9 @@ body:has(#booth:not([hidden])) header{display:none}
   gallery.before(bar);
   const select = bar.querySelector("select");
   const [make, pick, out, zoomIn] = bar.querySelectorAll("button");
+    bar.prepend(...document.querySelectorAll("#pics > .btn"));
+  out.textContent = "−";
+  zoomIn.textContent = "+";
 
   function addOption(name) {
     if (name && ![...select.options].some(o => o.value === name))
@@ -557,5 +560,11 @@ body:has(#booth:not([hidden])) header{display:none}
   });
 })();
 </script>
+  <style>
+#pics .row{width:fit-content;max-width:94vw;margin:16px auto 0;padding:10px;gap:8px;align-items:center;background:rgba(255,250,251,.92);border:2px solid var(--rose);border-radius:32px}
+#pics .row .btn{margin:0!important;height:40px;padding:0 16px;background:var(--paper);color:var(--berry);border-color:var(--rose)}
+#pics .row .btn:hover{background:var(--blush)}
+#pics .row [hidden]{display:none}
+</style>
 </body>
 </html>
