@@ -446,7 +446,7 @@ setInterval(() => {
 
     const save = document.createElement("a");
     save.className = "btn";
-    save.textContent = "Download";
+    save.textContent = "SAVE";
     save.href = c.toDataURL("image/png");
     save.download = "photobooth.png";
     strip.replaceChildren(c, save);
@@ -566,5 +566,167 @@ body:has(#booth:not([hidden])) header{display:none}
 #pics .row .btn:hover{background:var(--blush)}
 #pics .row [hidden]{display:none}
 </style>
+<style>
+#booth .mirror{grid-column:1}
+#booth .stage{position:relative;width:fit-content;margin:auto}
+#booth .stage video{display:block;width:min(60vh,80vw);height:auto;aspect-ratio:1}
+#booth .stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;pointer-events:none}
+#booth .picks{display:flex;justify-content:center;gap:8px;margin-top:8px}
+#booth .picks button{font-size:1.3rem;width:44px;height:44px;border-radius:50%;border:2px solid var(--rose);background:var(--paper);cursor:pointer}
+#booth .picks button[aria-pressed=true]{background:var(--rose)}
+@media (min-width:800px){
+  #booth .booth{--side:min(calc(100vh - 270px),62vw)}
+  #booth .stage video{width:var(--side)}
+}
+</style>
+<script>
+(() => {
+  const video = document.querySelector("#booth video");
+  const snap = document.getElementById("snap");
+  const count = document.getElementById("count");
+  const strip = document.getElementById("strip");
+  const start = snap.onclick;
+  let frame = "🪞";
+
+  const wrap = document.createElement("div");
+  wrap.className = "mirror";
+  wrap.innerHTML = '<div class="stage"><canvas width="400" height="400"></canvas></div><div class="picks"></div>';
+  video.before(wrap);
+  const stage = wrap.firstChild;
+  stage.prepend(video);
+  const overlay = stage.querySelector("canvas").getContext("2d");
+
+  function draw(x) {
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    const put = (icon, px, py, size) => {
+      x.font = size + "px sans-serif";
+      x.fillStyle = "#000";
+      x.fillText(icon, px, py);
+    };
+    if (frame === "🪞") {
+      x.strokeStyle = "#ffd1df";
+      x.lineWidth = 44;
+      x.strokeRect(22, 22, 356, 356);
+      x.fillStyle = "#fffbe8";
+      x.shadowColor = "#fff3b0";
+      x.shadowBlur = 14;
+      for (let p = 22; p <= 378; p += 71.2) {
+        for (const [a, b] of [[p, 22], [p, 378], [22, p], [378, p]]) {
+          x.beginPath();
+          x.arc(a, b, 11, 0, Math.PI * 2);
+          x.fill();
+        }
+      }
+      x.shadowBlur = 0;
+    }
+    if (frame === "🎀") {
+      put("🎀", 55, 45, 80);
+      put("🎀", 345, 45, 80);
+      put("🤍", 35, 365, 36);
+      put("🤍", 365, 365, 36);
+    }
+    if (frame === "🌼") {
+      for (let p = 20; p <= 380; p += 45) {
+        put("🌼", p, 378, p % 2 ? 34 : 46);
+        put("🌸", p, 20, 28);
+      }
+    }
+  }
+
+  ["🪞", "🎀", "🌼", "✖️"].forEach(icon => {
+    const b = document.createElement("button");
+    b.textContent = icon;
+    b.setAttribute("aria-pressed", icon === frame);
+    b.onclick = () => {
+      frame = icon;
+      wrap.querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", o === b));
+      overlay.clearRect(0, 0, 400, 400);
+      draw(overlay);
+    };
+    wrap.lastChild.appendChild(b);
+  });
+  draw(overlay);
+
+  const live = () => video.srcObject?.getTracks()[0].readyState === "live";
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  snap.onclick = async () => {
+    if (!live()) return start();
+    snap.disabled = true;
+    const c = document.createElement("canvas");
+    c.width = 440;
+    c.height = 1280;
+    const x = c.getContext("2d");
+    x.fillStyle = "#ffc2d6";
+    x.fillRect(0, 0, 440, 1280);
+
+    for (let i = 0; i < 3 && live(); i++) {
+      for (let n = 3; n > 0; n--) { count.textContent = n; await wait(1000); }
+      const w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h);
+      x.save();
+      x.translate(20, 20 + i * 420);
+      x.save();
+      x.translate(400, 0);
+      x.scale(-1, 1);
+      x.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 400, 400);
+      x.restore();
+      draw(x);
+      x.restore();
+    }
+    count.textContent = "";
+    snap.disabled = false;
+    if (!live()) return;
+
+    const save = document.createElement("a");
+    save.className = "btn";
+    save.textContent = "Save";
+    save.href = c.toDataURL("image/png");
+    save.download = "photobooth.png";
+    strip.replaceChildren(c, save);
+  };
+})();
+</script>
+<style>
+#booth .stage video{width:min(calc(100vh - 125px), calc(100vw - 50px));height:auto}
+#booth .stage #count{position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;color:#fff;text-shadow:0 0 12px var(--berry);pointer-events:none}
+#booth .stage .picks{position:absolute;top:50%;right:10px;transform:translateY(-50%);flex-direction:column;margin:0}
+#booth .stage #snap{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);white-space:nowrap}
+@media (min-width:800px){
+  #booth .stage video{width:min(calc(100vh - 125px), 68vw)}
+}
+</style>
+<script>
+document.querySelector("#booth .stage").append(
+  document.querySelector("#booth .picks"),
+  document.getElementById("count"),
+  document.getElementById("snap")
+);
+</script>
+<style>
+#booth .booth{margin:4px auto 0!important;padding:8px!important}
+#booth .stage video{width:min(calc(100vh - 90px), calc(100vw - 30px))!important;height:auto!important;aspect-ratio:1!important}
+</style>
+<style>
+#booth .booth{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;width:fit-content!important;max-width:98vw!important}
+#booth .stage video{width:min(calc(100vh - 110px), 90vw)!important;height:auto!important;max-width:none!important;aspect-ratio:1!important}
+#booth #strip:empty{display:none}
+</style>
+<style>
+#booth .picks{display:none!important}
+</style>
+<script>
+[...document.querySelectorAll("#booth .picks button")].pop().click();
+</script>
+<style>
+#booth .mirror{display:flex;flex-direction:column;align-items:center;gap:10px}
+#booth .stage video{width:min(calc(100vh - 170px), 90vw)!important}
+#booth #strip:not(:empty){display:flex!important;flex-direction:column;align-items:center;gap:10px;width:auto!important;margin:0!important}
+#booth #strip canvas{width:auto!important;height:calc(100vh - 170px)!important;max-width:90vw!important;max-height:none!important;margin:0!important;object-fit:contain}
+#booth #snap,#booth #strip .btn{min-width:170px;text-align:center;text-decoration:none}
+</style>
+<script>
+document.querySelector("#booth .mirror").append(document.getElementById("snap"));
+</script>
 </body>
 </html>
